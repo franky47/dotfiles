@@ -1,10 +1,11 @@
 {
   "lastChangelogVersion": "0.99.1",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6-astra",
+  "defaultModel": "gpt-6.3-astra",
   "hideThinkingBlock": false,
   "defaultThinkingLevel": "high",
   "enabledModels": [
+    "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6-astra",
     "openai-codex/gpt-6.1-sol",
     "xai/grok-4.6",
