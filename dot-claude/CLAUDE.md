@@ -16,7 +16,11 @@ Use ASD-STE100 Simplified Technical English.
 - Comments are brittle and leak abstractions. Write self-documenting code instead.
 - If multi-line comments are needed, split lines semantically,
   don't try and maximise the line width.
-- After implementation, run code-review agent on changes. Fix all issues found, then re-run. Loop until clean. Skip this if your brief says someone else reviews your work. When you brief an agent whose work you will review, say so in the brief.
+- After implementation, run the loop reviewer from `model-routing` on changes. Fix the real issues, then re-run. Loop until clean. Skip this if your brief says someone else reviews your work. When you brief an agent whose work you will review, say so in the brief.
+
+## Subagents
+
+- Before you spawn an implementer or reviewer (subagent or delegate), load the `model-routing` skill to pick its model, effort and plan.
 
 ## Visuals
 
