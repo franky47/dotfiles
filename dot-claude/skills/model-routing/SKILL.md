@@ -15,9 +15,9 @@ description: Pick the model for each subagent or delegate, and balance usage acr
 | PR toolkit reviewers | Opus | none |
 | Final round, once, on complex or risky work | Fable + Astra | Opus takes the implementer's seat |
 
-Claude: Opus `claude-opus-5-5`, Fable `claude-fable-5-2`, as a **foreground** `Agent` (`run_in_background: false`).
+Claude: a **foreground** `Agent` with `model: opus` or `fable` and `run_in_background: false`.
 Codex: Sol `gpt-6.2-sol`, Astra `gpt-6.3-astra`, via `delegate_task` on provider `codex`; without it, take the Claude fallback.
-**Background** work also goes through `delegate_task`.
+In T3, **background** work also goes through `delegate_task`.
 Sol at xhigh overthinks and adds noise.
 
 ## Usage
@@ -32,4 +32,4 @@ Sol at xhigh overthinks and adds noise.
 ## Sol and Astra
 
 They scope-creep: brief a Codex implementer to change only what the task needs.
-Sol finds fault with anything it is asked to review. You, Opus, are the **filter**: cut its noise and act only on defects a real user would hit.
+Sol finds fault with anything it is asked to review. You, the orchestrator, are the **filter**: cut its noise and act only on defects a real user would hit.
