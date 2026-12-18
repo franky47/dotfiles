@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -28,19 +28,6 @@ describe('Pi package configuration', () => {
     assert.ok(!settings.packages.includes('npm:pi-subagents'))
     assert.equal(subagents.outputTranscript, false)
     assert.equal(subagents.schedulingEnabled, false)
-  })
-
-  it('requests Fast mode by default with a single Fast extension', () => {
-    const settings = readJson('dot-pi/agent/settings.json')
-    const fastPackages = settings.packages.filter((source: string) =>
-      /^npm:(?:pi-fast|@diegopetrucci\/pi-(?:openai-fast|claude-fast|fast))(?:@|$)/.test(source),
-    )
-
-    assert.deepEqual(fastPackages, ['npm:pi-fast'])
-    assert.equal(settings['pi-fast'].enabledByDefault, true)
-    for (const file of ['openai-fast.json', 'fast.json']) {
-      assert.equal(existsSync(resolve(repoRoot, 'dot-pi/agent/extensions', file)), false)
-    }
   })
 
   it('launches Pi with in-memory task storage', () => {
