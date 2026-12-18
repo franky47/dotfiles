@@ -4,9 +4,9 @@
   "defaultModel": "gpt-6.3-astra",
   "hideThinkingBlock": false,
   "defaultThinkingLevel": "high",
+  "pi-fast": { "enabledByDefault": true },
   "enabledModels": [
     "openai-codex/gpt-6.3-astra",
-    "openai-codex/gpt-6-astra",
     "openai-codex/gpt-6.1-sol",
     "xai/grok-4.6",
     "llama-swap/ornith-1.5-35b-q4_k_m",
@@ -20,7 +20,7 @@
     "npm:pi-add-dir",
     "npm:@tintinweb/pi-tasks",
     "npm:pi-btw",
-    "npm:@diegopetrucci/pi-fast",
+    "npm:pi-fast",
     "npm:pi-mermaid"
   ]
 }
