@@ -462,11 +462,13 @@ class EventLogTest(PrPolicyTest):
             + json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"model": "sonnet"}}]}}) + "\n"
             + json.dumps({"type": "user", "message": {"content": "x" * 300_000}}) + "\n"
         )
+        (self.root / "transcript/subagents").mkdir(parents=True, exist_ok=True)
+        (self.root / "transcript/subagents/agent-a1.jsonl").write_text(json.dumps({"type": "assistant", "message": {"model": "claude-sonnet-5-5"}}))
         command = "git push && gh pr create --fill"
         self.run_hook(
             "Bash",
             {"command": command},
-            event_extra={"session_id": "s1", "transcript_path": str(transcript), "permission_mode": "bypassPermissions", "effort": {"level": "high"}, "agent_type": "Explore"},
+            event_extra={"session_id": "s1", "transcript_path": str(transcript), "permission_mode": "bypassPermissions", "effort": {"level": "high"}, "agent_id": "a1", "agent_type": "Explore"},
             env_extra={"T3CODE_THREAD_ID": "thread-1"},
         )
         [event] = self.events()
@@ -474,7 +476,7 @@ class EventLogTest(PrPolicyTest):
             {key: event[key] for key in ("provider", "model", "effort", "permission_mode", "session_id", "agent_type", "t3_thread", "tool", "kind", "cwd", "decision")},
             {
                 "provider": "claude",
-                "model": "claude-opus-5-5",
+                "model": "claude-sonnet-5-5",
                 "effort": "high",
                 "permission_mode": "bypassPermissions",
                 "session_id": "s1",
@@ -490,6 +492,8 @@ class EventLogTest(PrPolicyTest):
         self.assertEqual(json.loads(event["input"]), {"command": command})
         self.assertEqual(json.loads(event["output"]), {"command": "git push && gh pr create --draft --fill"})
         self.assertRegex(event["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.run_hook("Bash", {"command": command}, event_extra={"transcript_path": str(transcript)})
+        self.assertEqual(self.events()[-1]["model"], "claude-opus-5-5")
 
     def test_codex_denial_is_logged_with_its_reason(self):
         self.run_hook(

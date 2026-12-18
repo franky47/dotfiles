@@ -580,6 +580,16 @@ def events_path():
     return pathlib.Path(os.environ.get("PR_POLICY_LOG") or pathlib.Path.home() / ".local/state/pr-policy/events.db")
 
 
+def claude_transcript(event):
+    """A subagent keeps its own transcript beside the session's."""
+    path, agent = event.get("transcript_path"), event.get("agent_id")
+    if isinstance(path, str) and isinstance(agent, str):
+        own = pathlib.Path(path).with_suffix("") / "subagents" / f"agent-{agent.removeprefix('agent-')}.jsonl"
+        if own.exists():
+            return own
+    return path
+
+
 def claude_model(transcript_path):
     """The model of the latest reply in a Claude Code transcript."""
     try:
@@ -605,7 +615,7 @@ def log_event(event, provider, kind, outcome):
     row = {
         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "provider": provider,
-        "model": event.get("model") or claude_model(event.get("transcript_path")),
+        "model": event.get("model") or claude_model(claude_transcript(event)),
         "effort": effort.get("level") if isinstance(effort, dict) else None,
         "permission_mode": event.get("permission_mode"),
         "session_id": event.get("session_id"),
