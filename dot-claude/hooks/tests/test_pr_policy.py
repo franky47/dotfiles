@@ -304,6 +304,8 @@ class GhCreateTest(PrPolicyTest):
             ('echo "$(gh pr create --fill)"', "top-level"),
             ("url=`gh pr create --fill`", "top-level"),
             ('eval "gh pr create --fill"', "top-level"),
+            ("gh stack submit --auto --open", "gh stack submit --auto"),
+            ("gh stack submit --open=true", "gh stack submit --auto"),
         ):
             with self.subTest(command=command):
                 self.assertDenies(self.bash(command), phrase)
@@ -317,6 +319,8 @@ class GhCreateTest(PrPolicyTest):
             "git add -- gh pr create",
             'git commit -m "gh pr create --fill"',
             "gh pr view 12 --json isDraft",
+            "gh stack submit --auto",
+            "gh stack submit --open=false --remote origin",
             "rg createPullRequest src/",
         ):
             with self.subTest(command=command):

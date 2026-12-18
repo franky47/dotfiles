@@ -200,7 +200,7 @@ Claude Code has a built-in scope system (user → project → local). Stow symli
 
 One `PreToolUse` hook, [`pr-policy.py`](dot-claude/hooks/pr-policy.py), applies the same rules to both agents, on their own or inside T3 Code:
 
-- New PRs open as drafts. The hook sets `draft: true` on T3 `pull_request_create` and the Codex GitHub connector, and adds `--draft` to a top-level `gh pr create`, `gh pr new` or `gh pr revert`. When it cannot rewrite safely (`--draft=false`, `$` expansions outside flag values, a create inside `bash -c`, `eval` or `$(…)`, a `gh api` create without `draft=true`), it denies and says how to retry.
+- New PRs open as drafts. The hook sets `draft: true` on T3 `pull_request_create` and the Codex GitHub connector, and adds `--draft` to a top-level `gh pr create`, `gh pr new` or `gh pr revert`. When it cannot rewrite safely (`--draft=false`, `$` expansions outside flag values, a create inside `bash -c`, `eval` or `$(…)`, a `gh api` create without `draft=true`, `gh stack submit --open`), it denies and says how to retry.
 - A repeat T3 create on a branch with an open, ready PR is denied, since T3 would turn that PR back into a draft. The hook asks `gh` first, and denies the create if it cannot ask.
 - An agent may mark a PR ready only when it names the PR and its base repo (`gh pr ready <number> --repo <owner>/<repo>`, a github.com PR URL, or T3 `repository` and `number`), the owner is exactly `franky47` or `47ng` (any case), and `gh api` confirms that base. Anything else is denied and the agent is told to stop and report. A PR from `franky47/videorc` into `TheOrcDev/videorc` is external.
 - Edits, pushes, reviews, CI, `--help`, `--web`, `gh pr ready --undo` and `ready: false` pass. The hook never asks a question.

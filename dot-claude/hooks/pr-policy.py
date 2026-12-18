@@ -42,6 +42,7 @@ EXPANDED_CREATE = DRAFT + " Pass gh pr create flags as literal words, without $ 
 REST_CREATE = DRAFT + " Add -F draft=true, or use `gh pr create --draft`."
 REST_INPUT_CREATE = DRAFT + " A body read with --input cannot be checked: use `gh pr create --draft`."
 GRAPHQL_WRITE = "PR policy: do not create PRs or mark them ready through GraphQL. Use `gh pr create --draft` or `gh pr ready <number> --repo <owner>/<repo>`."
+STACK_OPEN = DRAFT + " `gh stack submit --open` marks PRs ready: run `gh stack submit --auto` instead."
 OTHER_ENVIRONMENT = "PR policy: cannot check PRs in another environment. Do this from a thread in that environment, or stop and report."
 
 
@@ -260,6 +261,7 @@ SPECS = {
     ("pr", "new"): CREATE,
     ("pr", "revert"): FlagSpec("tbFR", frozenset({"title", "body", "body-file", "repo"}), {"d": "draft", "h": "help", "R": "repo"}),
     ("pr", "ready"): FlagSpec("R", frozenset({"repo"}), {"R": "repo", "h": "help"}),
+    ("stack", "submit"): FlagSpec("", frozenset({"remote"}), {"h": "help"}),
     ("api",): FlagSpec(
         "XfFHqtp",
         frozenset({"method", "field", "raw-field", "header", "input", "jq", "template", "hostname", "cache", "preview"}),
@@ -339,6 +341,8 @@ def check_gh(command):
         return check_gh_api(command, flags, positionals[1:])
     if path == ("pr", "ready"):
         return check_gh_ready(flags, positionals[2:], args)
+    if path == ("stack", "submit"):
+        return Deny(STACK_OPEN) if bool_flag(flags, "open") else None
     return check_gh_create(command, flags, positionals[1:])
 
 
