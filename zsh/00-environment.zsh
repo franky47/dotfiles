@@ -2,6 +2,10 @@ export PATH=\
 $HOME/.local/bin:\
 $PATH
 
+if [[ -x "$HOME/.source/bin/src" && ":$PATH:" != *":$HOME/.source/bin:"* ]]; then
+  path=("$HOME/.source/bin" "${path[@]}")
+fi
+
 export EDITOR=fresh   # terminal editor w/ multi-cursor — https://getfresh.dev/
 
 # In tmux, enable mouse mode in less so the scrollwheel works in bat's pager.
