@@ -144,6 +144,8 @@ Re-run `install.sh` after any changes. Stow's `--restow` handles re-runs cleanly
 
 ## Pi extensions
 
+Pi defaults to `openai-codex/gpt-6.3-astra` with high reasoning. Use Ctrl+P to switch to `gpt-6-astra` for Fast mode with `@diegopetrucci/pi-fast`.
+
 User-level Pi extensions are stored in `dot-pi/agent/extensions/`. The `statusline.ts` extension shows the session ID, repository state, context usage, edit line counts, token and cost totals, and the active model's reasoning level while preserving statuses from other extensions. Optional rows are omitted when empty.
 
 The `inline-skills/` extension lets an idle TUI prompt refer to skills naturally, such as `let's work on this with /tdd`. It keeps the prompt unchanged and adds changed skill bodies as separate user-authority context. Typing an eligible `/` opens skill completion. Prompt-start commands remain under Pi's normal handling; streaming queue parity is deferred until Pi exposes message identity to extensions.
@@ -170,7 +172,7 @@ The `update.ts` extension adds `/update` to update Pi and installed Pi packages 
 
 The `π` wrapper in `zsh/60-ai.zsh` launches Pi with `PI_TASKS=off`, keeping `pi-tasks` records in memory. `@tintinweb/pi-subagents` uses in-memory subagent sessions by default; `dot-pi/agent/subagents.json` also disables output transcripts and scheduled jobs so it does not write run records to disk.
 
-Third-party packages are declared in `dot-pi/agent/settings.json`: `@tintinweb/pi-subagents`, `pi-web-access`, `pi-add-dir`, `@tintinweb/pi-tasks`, `pi-btw`, and `@diegopetrucci/pi-openai-fast`.
+Third-party packages are declared in `dot-pi/agent/settings.json`: `@tintinweb/pi-subagents`, `pi-web-access`, `pi-add-dir`, `@tintinweb/pi-tasks`, `pi-btw`, and `@diegopetrucci/pi-fast`.
 
 ## Plannotator
 
