@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|mcp__t3[-_]code__pull_request_(create|update)|mcp__codex_apps__github[._](create_pull_request|mark_pull_request_ready_for_review))$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --quiet --no-project --script \"$HOME/.claude/hooks/pr-policy.py\" codex",
+            "timeout": 45,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

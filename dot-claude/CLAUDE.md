@@ -16,7 +16,11 @@ Use ASD-STE100 Simplified Technical English.
 - Comments are brittle and leak abstractions. Write self-documenting code instead.
 - If multi-line comments are needed, split lines semantically,
   don't try and maximise the line width.
-- After implementation, run code-review agent on changes. Fix all issues found, then re-run. Loop until clean. Skip this if your brief says someone else reviews your work. When you brief an agent whose work you will review, say so in the brief.
+- After implementation, run the loop reviewer from `model-routing` on changes. Fix the real issues, then re-run. Loop until clean. Skip this if your brief says someone else reviews your work. When you brief an agent whose work you will review, say so in the brief.
+
+## Subagents
+
+- Before you spawn an implementer or reviewer (subagent or delegate), load the `model-routing` skill to pick its model, effort and plan.
 
 ## Visuals
 
@@ -32,12 +36,15 @@ Use ASD-STE100 Simplified Technical English.
 - When opening PRs:
   1. Use a short body (unwrapped lines), using the prose skill, explaining **why** the changes are made. Closing keywords at the end.
   2. Never add "by Claude Code" attribution
-  3. Always open in draft state. Single-quote the `--title` (no apostrophes in it),
-     write the body to a scratch file and pass `--body-file`, long-form flags only:
-     this shape auto-approves for my repos (franky47, 47ng), while inline `$(…)`
-     bodies, short flags, and apostrophes trigger a permission prompt.
+  3. Always open in draft state, even on my own repos.
+     Write the body to a scratch file and pass `--body-file`.
   4. Once opened, monitor CI
   5. When CI is green, run a flight of review sub-agents from the pr toolkit on the PR changes
+  6. Mark a PR ready only when its base (destination) repo belongs to franky47 or 47ng.
+     Name it explicitly: `gh pr ready <number> --repo <owner>/<repo>`,
+     or T3 `pull_request_update` with `repository`, `number` and `ready: true`.
+     For any other base, keep reviewing and fixing until CI is green, then stop and report.
+     I mark external PRs ready myself.
 - Never merge PRs yourself (nor propose to do so): that's my job.
 - Never amend commits, unless asked.
 

@@ -20,6 +20,7 @@ Original sources attributed, but skills have been adapted for my usage.
 | [`research`](dot-claude/skills/research/SKILL.md)                                   | Research a question from primary sources and save cited findings in the repo                                    | Matt Pocock                                  |
 | [`taildrop`](dot-claude/skills/taildrop/SKILL.md)                                   | Send files to Tailscale devices via Taildrop                                                                    | ✏️                                           |
 | [`openusage`](dot-claude/skills/openusage/SKILL.md)                                 | Read AI plan limits and pacing, run tasks until the pace line or reset                                          | ✏️                                           |
+| [`model-routing`](dot-claude/skills/model-routing/SKILL.md)                         | Pick models for subagents by role, and balance usage across Claude and Codex                                    | ✏️                                           |
 | [`plannotator-review`](dot-claude/skills/plannotator-review/SKILL.md)               | Review a worktree or pull request in Plannotator                                                                | backnotprop/plannotator v0.27.3              |
 | [`plannotator-annotate`](dot-claude/skills/plannotator-annotate/SKILL.md)           | Annotate a file, web page, or folder in Plannotator                                                             | backnotprop/plannotator v0.27.3              |
 | [`plannotator-last`](dot-claude/skills/plannotator-last/SKILL.md)                   | Annotate the last assistant response in Plannotator                                                             | backnotprop/plannotator v0.27.3              |
@@ -101,12 +102,16 @@ dot-claude/                     # Stow-managed → ~/.claude/
   hooks/
     block-background-agent.sh   # Blocks background Agent calls in T3 (use delegate_task)
     block-dangerous-git.sh
+    pr-policy.py                # Draft-first PR policy, shared with Codex
   agents/
     deep-research.md
   skills/                       # Shared skills
     brainstorm/
     tdd/
     ...
+
+dot-codex/                      # Stow-managed → ~/.codex/ (per-file links)
+  hooks.json                    # Runs ~/.claude/hooks/pr-policy.py
 
 local/<machine>/zsh/            # Machine-specific shell overrides
 local/<machine>/zshenv/         # Machine-specific env overrides
@@ -130,7 +135,7 @@ echo "<machine>" > ~/dotfiles/.machine-name
 
 The install script:
 
-1. Runs `stow --dotfiles --restow` to symlink `.zshrc`, `.zshenv`, `.zprofile`, and `dot-claude/` contents into `~`
+1. Runs `stow --dotfiles --restow` to symlink `.zshrc`, `.zshenv`, `.zprofile`, `dot-claude/` and `dot-codex/` contents into `~`
 2. Mirrors shared skills into `~/.agents/skills/`
 3. Symlinks machine-local skills into `~/.claude/skills/` and `~/.agents/skills/`
 4. Links Firefox styles into existing `default-release` profiles when `uv` is available
@@ -190,6 +195,28 @@ plannotator sessions --clean
 ## Claude Code settings
 
 Claude Code has a built-in scope system (user → project → local). Stow symlinks `dot-claude/` into `~/.claude/` as the **user** scope. Per-project overrides use Claude's native `.claude/settings.json` (shared) and `.claude/settings.local.json` (personal, gitignored) — no custom merge needed.
+
+## PR policy (Claude Code and Codex)
+
+One `PreToolUse` hook, [`pr-policy.py`](dot-claude/hooks/pr-policy.py), applies the same rules to both agents, on their own or inside T3 Code:
+
+- New PRs open as drafts. The hook sets `draft: true` on T3 `pull_request_create` and the Codex GitHub connector, and adds `--draft` to a top-level `gh pr create`, `gh pr new` or `gh pr revert`. When it cannot rewrite safely (`--draft=false`, `$` expansions outside flag values, a create inside `bash -c`, `eval` or `$(…)`, a `gh api` create without `draft=true`, `gh stack submit --open`), it denies and says how to retry.
+- A repeat T3 create on a branch with an open, ready PR is denied, since T3 would turn that PR back into a draft. The hook asks `gh` first, and denies the create if it cannot ask.
+- An agent may mark a PR ready only when it names the PR and its base repo (`gh pr ready <number> --repo <owner>/<repo>`, a github.com PR URL, or T3 `repository` and `number`), the owner is exactly `franky47` or `47ng` (any case), and `gh api` confirms that base. Anything else is denied and the agent is told to stop and report. A PR from `franky47/videorc` into `TheOrcDev/videorc` is external.
+- Edits, pushes, reviews, CI, `--help`, `--web`, `gh pr ready --undo` and `ready: false` pass. The hook never asks a question.
+- If the hook fails to run or crashes, `onFailure: "block"` blocks the call. That includes every shell call, so install `uv`, and run `install.sh` from a terminal as soon as you pull this hook: until stow links `pr-policy.py`, Claude cannot run any shell command.
+
+Claude reads the hook from `settings.json`, Codex from `~/.codex/hooks.json`, which `install.sh` links. Codex skips new or changed hooks until you trust them: run `/hooks` in the Codex CLI and trust the `pr-policy.py` entry. T3 uses the same `~/.codex`, so trust it once. If `~/.codex/hooks.json` already exists as a file, `install.sh` adopts it into the repo: merge it with the PR policy entry before you commit.
+
+The hook logs each PR call it sees to SQLite at `~/.local/state/pr-policy/events.db` (`PR_POLICY_LOG` overrides the path): T3 and connector PR tools, and shell commands that contain a PR command. One row holds the time, agent, model, effort, permission mode, session, subagent type, T3 thread, tool, kind of call, `cwd`, GitHub remotes, raw input, decision, deny reason and rewritten input. Claude does not send its model, so the hook reads it from the session transcript. Logging never changes a decision, and a failed write shows only in `claude --debug` or Codex's hook output. To query it, ask an agent, or run for example:
+
+```sh
+sqlite3 ~/.local/state/pr-policy/events.db "SELECT kind, decision, count(*) FROM events GROUP BY 1, 2"
+```
+
+The hook guards against an agent's mistakes; it is not a security boundary. It does not follow writes through scripts, aliases, shell variables, `curl` or other HTTP clients, and it assumes github.com.
+
+Tests: `uv run --no-project --python 3.13 -m unittest discover -s dot-claude/hooks/tests -p test_pr_policy.py` checks the policy with a fake `gh`.
 
 ## How the zsh loader works
 

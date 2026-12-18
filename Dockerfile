@@ -61,6 +61,13 @@ RUN echo "=== Claude configs ===" \
     && test -L ~/.claude/hooks/block-dangerous-git.sh && echo "OK: hook symlinked" \
     && test -L ~/.claude/agents/deep-research.md && echo "OK: agent symlinked"
 
+# Assertions: shared PR policy hook for Claude Code and Codex
+RUN echo "=== PR policy ===" \
+    && test -L ~/.claude/hooks/pr-policy.py && echo "OK: pr-policy.py symlinked" \
+    && test -d ~/.codex && ! test -L ~/.codex && echo "OK: ~/.codex is a real dir (unfolded)" \
+    && test -L ~/.codex/hooks.json && echo "OK: Codex hooks.json symlinked" \
+    && grep -q "WARN.*uv not found" /tmp/install.out && echo "OK: uv prereq warn when missing"
+
 # Assertions: shared skills in both locations
 RUN echo "=== Shared skills ===" \
     && test -L ~/.claude/skills/tdd && echo "OK: tdd in ~/.claude/skills" \
