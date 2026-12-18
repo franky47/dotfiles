@@ -144,7 +144,7 @@ Re-run `install.sh` after any changes. Stow's `--restow` handles re-runs cleanly
 
 ## Pi extensions
 
-Pi defaults to `openai-codex/gpt-6.3-astra` with high reasoning. Press Ctrl+P to cycle to `openai-codex/gpt-6.2-sol`. `pi-fast` requests Fast mode by default on supported models. Use `/fast off` to disable it for the current session.
+Pi defaults to `openai-codex/gpt-6.3-astra` with high reasoning. Press Ctrl+P to cycle to `openai-codex/gpt-6.2-sol`. `pi-fast` requests Fast mode by default on supported models. The `pi-fast.enabledByDefault` setting in `dot-pi/agent/settings.json` controls this default. Use `/fast off` to disable it for the current session.
 
 User-level Pi extensions are stored in `dot-pi/agent/extensions/`. The `statusline.ts` extension shows the session ID, repository state, context usage, edit line counts, token and cost totals, and the active model's reasoning level while preserving statuses from other extensions. Optional rows are omitted when empty.
 
