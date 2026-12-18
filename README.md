@@ -204,7 +204,7 @@ One `PreToolUse` hook, [`pr-policy.py`](dot-claude/hooks/pr-policy.py), applies 
 - A repeat T3 create on a branch with an open, ready PR is denied, since T3 would turn that PR back into a draft. The hook asks `gh` first, and denies the create if it cannot ask.
 - An agent may mark a PR ready only when it names the PR and its base repo (`gh pr ready <number> --repo <owner>/<repo>`, a github.com PR URL, or T3 `repository` and `number`), the owner is exactly `franky47` or `47ng` (any case), and `gh api` confirms that base. Anything else is denied and the agent is told to stop and report. A PR from `franky47/videorc` into `TheOrcDev/videorc` is external.
 - Edits, pushes, reviews, CI, `--help`, `--web`, `gh pr ready --undo` and `ready: false` pass. The hook never asks a question.
-- If the hook fails to run or crashes, `onFailure: "block"` blocks the call. That includes every shell call, so install `uv`.
+- If the hook fails to run or crashes, `onFailure: "block"` blocks the call. That includes every shell call, so install `uv`, and run `install.sh` from a terminal as soon as you pull this hook: until stow links `pr-policy.py`, Claude cannot run any shell command.
 
 Claude reads the hook from `settings.json`, Codex from `~/.codex/hooks.json`, which `install.sh` links. Codex skips new or changed hooks until you trust them: run `/hooks` in the Codex CLI and trust the `pr-policy.py` entry. T3 uses the same `~/.codex`, so trust it once. If `~/.codex/hooks.json` already exists as a file, `install.sh` adopts it into the repo: merge it with the PR policy entry before you commit.
 

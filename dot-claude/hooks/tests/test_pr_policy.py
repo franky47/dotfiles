@@ -255,6 +255,11 @@ class GhCreateTest(PrPolicyTest):
             "gh pr create -t --draft -b x",
             "gh pr create --body 'use gh pr create --draft' --title x",
             "gh pr new --fill",
+            r"git commit -m $'fix: don\'t crash' && gh pr create --fill",
+            'git commit -m "fix \\"x\\" it\'s done" && gh pr create --fill',
+            "# don't forget\ngh pr create --fill",
+            "if gh pr create --fill; then echo ok; fi",
+            "time gh pr create --fill",
         ):
             self.assertRewritesCommand(command, re.sub(r"(create|new)", r"\1 --draft", command, count=1))
         self.assertRewritesCommand("gh pr revert 12 --repo franky47/app", "gh pr revert --draft 12 --repo franky47/app")
@@ -292,6 +297,10 @@ class GhCreateTest(PrPolicyTest):
             ("gh pr create --dry-run=false --draft=0 --fill", "--draft"),
             ('set -- --draft=false; gh pr create --fill "$@"', "literal"),
             ("bash -c 'gh pr create --fill'", "top-level"),
+            ("bash -lc 'gh pr create --fill'", "top-level"),
+            ("zsh -c 'gh pr create --fill'", "top-level"),
+            ("bash -lc $'true; gh pr create --fill'", "top-level"),
+            ("gh pr create -$'d=false' --fill", "--draft"),
             ('echo "$(gh pr create --fill)"', "top-level"),
             ("url=`gh pr create --fill`", "top-level"),
             ('eval "gh pr create --fill"', "top-level"),
@@ -405,8 +414,10 @@ class CodexConnectorTest(PrPolicyTest):
     def test_shipped_matchers_cover_the_tools(self):
         claude = json.loads((REPO / "dot-claude/settings.json").read_text())["hooks"]["PreToolUse"]
         codex = json.loads((REPO / "dot-codex/hooks.json").read_text())["hooks"]["PreToolUse"]
-        for entries in (claude, codex):
-            [matcher] = [e["matcher"] for e in entries if any("pr-policy.py" in h["command"] for h in e["hooks"])]
+        for provider, entries in (("claude", claude), ("codex", codex)):
+            [(matcher, hook)] = [(e["matcher"], h) for e in entries for h in e["hooks"] if "pr-policy.py" in h["command"]]
+            self.assertTrue(hook["command"].endswith(f" {provider}"))
+            self.assertEqual(hook["onFailure"], "block")
             for tool in ("Bash", self.create, self.ready, *T3_CREATE.values(), *T3_UPDATE.values()):
                 self.assertRegex(tool, matcher)
             self.assertNotRegex("mcp__t3-code__pull_request_merge", matcher)

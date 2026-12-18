@@ -77,6 +77,7 @@ class Command:
 WORD_END = frozenset(" \t\n;&|()<>")
 REDIRECT = re.compile(r"&>>?|\d*(?:<<-|<<<|<<|>>|>&|<&|>\||<|>)")
 PREFIX_WORDS = frozenset({"!", "{", "if", "then", "elif", "else", "while", "until", "do", "time", "nohup", "command", "builtin", "exec", "env"})
+ANSI_C_ESCAPES = {"n": "\n", "t": "\t", "\\": "\\", "'": "'", '"': '"'}
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 
 
@@ -182,6 +183,17 @@ class ShellParser:
                         self.i += 2
                     else:
                         self.expansion(value)
+                self.i += 1
+            elif text.startswith("$'", self.i):
+                self.i += 2
+                while self.i < len(text) and text[self.i] != "'":
+                    if text[self.i] == "\\":
+                        escaped = text[self.i + 1 : self.i + 2]
+                        value.append(ANSI_C_ESCAPES.get(escaped, "\\" + escaped))
+                        self.i += 2
+                    else:
+                        value.append(text[self.i])
+                        self.i += 1
                 self.i += 1
             else:
                 self.expansion(value)
