@@ -11,6 +11,7 @@ import os
 import pathlib
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -102,6 +103,7 @@ class PrPolicyTest(unittest.TestCase):
     def setUp(self):
         self.log = self.root / f"{self.id()}.log"
         self.state = self.root / f"{self.id()}.json"
+        self.events_db = self.root / f"{self.id()}.db"
         self.set_gh(pulls=OWNED_PULLS)
 
     def set_gh(self, prs=(), pulls=None, fail=False):
@@ -110,10 +112,12 @@ class PrPolicyTest(unittest.TestCase):
     def gh_calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
 
-    def run_hook(self, tool, tool_input, cwd=None, provider="claude", raw=None):
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GH_")}
-        env.update(PATH=self.path, FAKE_GH_LOG=str(self.log), FAKE_GH_STATE=str(self.state))
+    def run_hook(self, tool, tool_input, cwd=None, provider="claude", raw=None, event_extra=None, env_extra=None):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("GH_", "T3CODE_"))}
+        env.update(PATH=self.path, FAKE_GH_LOG=str(self.log), FAKE_GH_STATE=str(self.state), PR_POLICY_LOG=str(self.events_db))
+        env.update(env_extra or {})
         event = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": cwd or self.owned}
+        event.update(event_extra or {})
         proc = subprocess.run(
             [sys.executable, str(HOOK), provider], input=raw or json.dumps(event), capture_output=True, text=True, env=env, timeout=60
         )
@@ -440,6 +444,85 @@ class FailureTest(PrPolicyTest):
 
     def test_unmatched_tools_pass(self):
         self.assertPasses(self.run_hook("mcp__t3-code__pull_request_merge", {"expectedHeadSha": "x"}))
+
+
+class EventLogTest(PrPolicyTest):
+    def events(self):
+        if not self.events_db.exists():
+            return []
+        with sqlite3.connect(self.events_db) as db:
+            db.row_factory = sqlite3.Row
+            return [dict(row) for row in db.execute("SELECT * FROM events ORDER BY id")]
+
+    def test_claude_shell_create_is_logged_with_its_context(self):
+        transcript = self.root / "transcript.jsonl"
+        transcript.write_text(
+            json.dumps({"type": "assistant", "message": {"model": "claude-opus-5-5"}}) + "\n"
+            + json.dumps({"type": "assistant", "message": {"model": "<synthetic>"}}) + "\n"
+            + json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "input": {"model": "sonnet"}}]}}) + "\n"
+            + json.dumps({"type": "user", "message": {"content": "x" * 300_000}}) + "\n"
+        )
+        command = "git push && gh pr create --fill"
+        self.run_hook(
+            "Bash",
+            {"command": command},
+            event_extra={"session_id": "s1", "transcript_path": str(transcript), "permission_mode": "bypassPermissions", "effort": {"level": "high"}, "agent_type": "Explore"},
+            env_extra={"T3CODE_THREAD_ID": "thread-1"},
+        )
+        [event] = self.events()
+        self.assertEqual(
+            {key: event[key] for key in ("provider", "model", "effort", "permission_mode", "session_id", "agent_type", "t3_thread", "tool", "kind", "cwd", "decision")},
+            {
+                "provider": "claude",
+                "model": "claude-opus-5-5",
+                "effort": "high",
+                "permission_mode": "bypassPermissions",
+                "session_id": "s1",
+                "agent_type": "Explore",
+                "t3_thread": "thread-1",
+                "tool": "Bash",
+                "kind": "gh pr create",
+                "cwd": self.owned,
+                "decision": "rewrite",
+            },
+        )
+        self.assertEqual(json.loads(event["remotes"]), ["franky47/app"])
+        self.assertEqual(json.loads(event["input"]), {"command": command})
+        self.assertEqual(json.loads(event["output"]), {"command": "git push && gh pr create --draft --fill"})
+        self.assertRegex(event["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+
+    def test_codex_denial_is_logged_with_its_reason(self):
+        self.run_hook(
+            "Bash", {"command": "gh pr ready 4 --repo TheOrcDev/videorc"}, cwd=self.fork, provider="codex", event_extra={"model": "gpt-6.2-sol", "turn_id": "t1"}
+        )
+        [event] = self.events()
+        self.assertEqual((event["provider"], event["model"], event["kind"], event["decision"]), ("codex", "gpt-6.2-sol", "gh pr ready", "deny"))
+        self.assertIn("TheOrcDev/videorc", event["reason"])
+        self.assertEqual(json.loads(event["remotes"]), ["franky47/videorc", "TheOrcDev/videorc"])
+
+    def test_allowed_pr_calls_are_logged(self):
+        self.bash("gh pr create --draft --fill && gh pr ready 12 --repo franky47/app")
+        self.run_hook(T3_CREATE["claude"], {"title": "x", "body": "y", "draft": True})
+        self.bash("gh stack submit --auto")
+        self.assertEqual(
+            [(e["kind"], e["decision"], e["output"]) for e in self.events()],
+            [("gh pr create, gh pr ready", "pass", None), ("t3 pull_request_create", "pass", None), ("gh stack submit", "pass", None)],
+        )
+
+    def test_other_calls_are_not_logged(self):
+        for command in ("ls", "gh pr view 12", "gh api repos/franky47/app/pulls/12", "gh pr ready --help", "echo gh pr create"):
+            self.bash(command)
+        self.run_hook(T3_UPDATE["claude"], {"repository": "franky47/app", "number": 12, "title": "x"})
+        self.assertEqual(self.events(), [])
+
+    def test_log_failure_keeps_the_decision(self):
+        self.events_db = self.root / "not-a-dir"
+        self.events_db.write_text("")
+        self.events_db = self.events_db / "events.db"
+        self.assertRewritesCommand("gh pr create --fill", "gh pr create --draft --fill")
+
+    def assertRewritesCommand(self, command, expected):
+        self.assertRewrites(self.bash(command), {"command": expected})
 
 
 if __name__ == "__main__":

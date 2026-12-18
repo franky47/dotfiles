@@ -9,11 +9,15 @@ its base repository belongs to franky47 or 47ng.
 Usage: pr-policy.py claude|codex < hook-event.json
 """
 
+import contextlib
 import json
 import os
+import pathlib
 import re
+import sqlite3
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 
 ALLOWED_OWNERS = frozenset({"franky47", "47ng"})
@@ -54,6 +58,9 @@ class Deny:
 @dataclass
 class Rewrite:
     tool_input: dict
+
+
+ALLOW = "allow"
 
 
 class LookupFailed(Exception):
@@ -324,36 +331,38 @@ def has_expansion(words):
 
 
 def check_gh(command):
-    """Returns a Deny, an offset where ` --draft` must go, or None."""
+    """Returns the PR command it found, if any, and a Deny, ALLOW or an offset where ` --draft` must go."""
     argv = strip_prefix(command.words)
     if not argv or basename(argv[0]) != "gh":
-        return None
+        return None, None
     args = argv[1:]
     _, rough = parse_flags(args, PR_GROUP)
     path = tuple(word.value for word in rough[:2])
     spec = SPECS.get(path) or SPECS.get(path[:1])
     if spec is None:
-        return None
+        return None, None
     flags, positionals = parse_flags(args, spec)
     if bool_flag(flags, "help"):
-        return None
+        return None, None
     if path[:1] == ("api",):
-        return check_gh_api(command, flags, positionals[1:])
+        found = check_gh_api(command, flags, positionals[1:])
+        return ("gh api" if found else None), found
+    kind = "gh " + " ".join(path)
     if path == ("pr", "ready"):
-        return check_gh_ready(flags, positionals[2:], args)
+        return kind, check_gh_ready(flags, positionals[2:], args)
     if path == ("stack", "submit"):
-        return Deny(STACK_OPEN) if bool_flag(flags, "open") else None
-    return check_gh_create(command, flags, positionals[1:])
+        return kind, Deny(STACK_OPEN) if bool_flag(flags, "open") else ALLOW
+    return kind, check_gh_create(command, flags, positionals[1:])
 
 
 def check_gh_create(command, flags, positionals):
     if bool_flag(flags, "dry-run") or bool_flag(flags, "web"):
-        return None
+        return ALLOW
     if has_expansion(positionals[1:]):
         return Deny(EXPANDED_CREATE)
     draft = bool_flag(flags, "draft")
     if draft is True:
-        return None
+        return ALLOW
     if draft is False:
         return Deny(EXPLICIT_NON_DRAFT)
     if command.nested:
@@ -363,7 +372,7 @@ def check_gh_create(command, flags, positionals):
 
 def check_gh_ready(flags, selectors, args):
     if bool_flag(flags, "undo"):
-        return None
+        return ALLOW
     if has_expansion(args):
         return Deny(GH_IMPLICIT)
     repo_flag = flag_value(flags, "repo")
@@ -372,9 +381,9 @@ def check_gh_ready(flags, selectors, args):
     if url := PR_URL.fullmatch(selector):
         if repo and repo.lower() != url.group(1).lower():
             return Deny(GH_IMPLICIT)
-        return check_promotion(url.group(1), int(url.group(2)))
+        return check_promotion(url.group(1), int(url.group(2))) or ALLOW
     if (number := PR_NUMBER.fullmatch(selector)) and repo:
-        return check_promotion(repo, int(number.group(1)))
+        return check_promotion(repo, int(number.group(1))) or ALLOW
     return Deny(GH_IMPLICIT)
 
 
@@ -390,7 +399,7 @@ def check_gh_api(command, flags, positionals):
         return None
     if flag_value(flags, "input") is not None:
         return Deny(REST_INPUT_CREATE)
-    return None if ("field", "draft=true") in flags else Deny(REST_CREATE)
+    return ALLOW if ("field", "draft=true") in flags else Deny(REST_CREATE)
 
 
 # --- GitHub and git lookups --------------------------------------------------
@@ -415,12 +424,16 @@ def git_config(cwd, key):
         return ""
 
 
-def remote_owners(cwd):
+def remote_repos(cwd):
     try:
         urls = run(["git", "-C", cwd, "config", "--get-regexp", r"^remote\..*\.url$"])
     except LookupFailed:
-        return set()
-    return {owner.lower() for owner in re.findall(r"github\.com[:/]([^/\s]+)/", urls)}
+        return []
+    return list(dict.fromkeys(re.sub(r"\.git$", "", repo) for repo in re.findall(r"github\.com[:/]([^/\s]+/[^/\s]+)", urls)))
+
+
+def remote_owners(cwd):
+    return {repo.split("/")[0].lower() for repo in remote_repos(cwd)}
 
 
 def existing_prs(cwd, head):
@@ -466,6 +479,7 @@ def check_promotion(repo, number):
 
 
 def decide(event):
+    """Returns the kind of PR call, or None when the call is not one, and the outcome."""
     tool = event["tool_name"]
     args = event["tool_input"]
     if not isinstance(args, dict):
@@ -473,14 +487,17 @@ def decide(event):
     if tool == "Bash":
         return decide_bash(args)
     if match := T3_TOOL.fullmatch(tool):
-        cwd = event.get("cwd") or os.getcwd()
-        return decide_t3_create(args, cwd) if match.group(1) == "create" else decide_t3_update(args)
+        kind = f"t3 pull_request_{match.group(1)}"
+        if match.group(1) == "create":
+            return kind, decide_t3_create(args, event.get("cwd") or os.getcwd())
+        return (kind, decide_t3_update(args)) if args.get("ready") is True else (None, None)
     if match := CONNECTOR_TOOL.fullmatch(tool):
+        kind = f"connector {match.group(1)}"
         if match.group(1) == "create_pull_request":
-            return None if args.get("draft") is True else Rewrite({**args, "draft": True})
+            return kind, None if args.get("draft") is True else Rewrite({**args, "draft": True})
         number = args.get("pr_number")
-        return check_promotion(args.get("repository_full_name"), number) if type(number) is int else Deny(GH_IMPLICIT)
-    return None
+        return kind, check_promotion(args.get("repository_full_name"), number) if type(number) is int else Deny(GH_IMPLICIT)
+    return None, None
 
 
 def decide_bash(args):
@@ -488,17 +505,19 @@ def decide_bash(args):
     if not isinstance(command, str):
         raise TypeError("Bash command is not a string")
     if "gh" not in command:
-        return None
-    offsets = set()
+        return None, None
+    kinds, offsets = [], set()
     for parsed in ShellParser.commands(command):
-        found = check_gh(parsed)
+        kind, found = check_gh(parsed)
+        if kind and kind not in kinds:
+            kinds.append(kind)
         if isinstance(found, Deny):
-            return found
-        if found is not None:
+            return ", ".join(kinds), found
+        if isinstance(found, int):
             offsets.add(found)
     for offset in sorted(offsets, reverse=True):
         command = command[:offset] + " --draft" + command[offset:]
-    return Rewrite({**args, "command": command}) if offsets else None
+    return ", ".join(kinds) or None, Rewrite({**args, "command": command}) if offsets else None
 
 
 def decide_t3_create(args, cwd):
@@ -524,14 +543,88 @@ def decide_t3_create(args, cwd):
 
 
 def decide_t3_update(args):
-    if args.get("ready") is not True:
-        return None
     if "environmentId" in args:
         return Deny(OTHER_ENVIRONMENT)
     repo, number = args.get("repository"), args.get("number")
     if not isinstance(repo, str) or type(number) is not int or number < 1:
         return Deny(T3_IMPLICIT)
     return check_promotion(repo, number)
+
+
+# --- event log ---------------------------------------------------------------
+
+EVENTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT,
+    effort TEXT,
+    permission_mode TEXT,
+    session_id TEXT,
+    agent_type TEXT,
+    t3_thread TEXT,
+    tool TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    cwd TEXT,
+    remotes TEXT,
+    input TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    reason TEXT,
+    output TEXT
+)
+"""
+
+
+def events_path():
+    return pathlib.Path(os.environ.get("PR_POLICY_LOG") or pathlib.Path.home() / ".local/state/pr-policy/events.db")
+
+
+def claude_model(transcript_path):
+    """The model of the latest reply in a Claude Code transcript."""
+    try:
+        with open(transcript_path, "rb") as transcript:
+            transcript.seek(0, os.SEEK_END)
+            start = max(0, transcript.tell() - 4_000_000)
+            transcript.seek(start)
+            lines = transcript.read().decode("utf-8", "replace").splitlines()
+    except (OSError, TypeError):
+        return None
+    for line in reversed(lines[1 if start else 0 :]):
+        try:
+            model = json.loads(line)["message"]["model"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        if isinstance(model, str) and model != "<synthetic>":
+            return model
+    return None
+
+
+def log_event(event, provider, kind, outcome):
+    effort = event.get("effort")
+    row = {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "provider": provider,
+        "model": event.get("model") or claude_model(event.get("transcript_path")),
+        "effort": effort.get("level") if isinstance(effort, dict) else None,
+        "permission_mode": event.get("permission_mode"),
+        "session_id": event.get("session_id"),
+        "agent_type": event.get("agent_type"),
+        "t3_thread": os.environ.get("T3CODE_THREAD_ID"),
+        "tool": event["tool_name"],
+        "kind": kind,
+        "cwd": event.get("cwd"),
+        "remotes": json.dumps(remote_repos(event["cwd"])) if event.get("cwd") else None,
+        "input": json.dumps(event["tool_input"]),
+        "decision": "deny" if isinstance(outcome, Deny) else "rewrite" if outcome else "pass",
+        "reason": outcome.reason if isinstance(outcome, Deny) else None,
+        "output": json.dumps(outcome.tool_input) if isinstance(outcome, Rewrite) else None,
+    }
+    path = events_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with contextlib.closing(sqlite3.connect(path, timeout=1)) as db, db:
+        db.execute(EVENTS_SCHEMA)
+        db.execute(f"INSERT INTO events ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})", list(row.values()))
 
 
 # --- hook protocol -----------------------------------------------------------
@@ -563,13 +656,18 @@ def main(argv):
     except ValueError as error:
         block(f"cannot read the hook input ({error})")
     try:
-        outcome = decide(event)
+        kind, outcome = decide(event)
     except Exception as error:
         if event.get("tool_name") != "Bash" or "gh" in str(event.get("tool_input")):
             block(f"internal error ({error!r})")
         return
     if outcome is not None:
-        print(json.dumps(output(outcome, provider)))
+        print(json.dumps(output(outcome, provider)), flush=True)
+    if kind:
+        try:
+            log_event(event, provider, kind, outcome)
+        except Exception as error:
+            print(f"pr-policy: could not log the event ({error!r})", file=sys.stderr)
 
 
 if __name__ == "__main__":
