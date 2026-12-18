@@ -40,14 +40,14 @@ Sol at xhigh overthinks and adds noise.
 
 ## Copilot: last resort
 
-Copilot has a monthly quota of AI credits (the `copilot/` usage line).
+Copilot has a monthly quota of AI credits (the `copilot/premiumCredits` usage line).
 Pace lines and spare quota never move work to Copilot.
 
 Use it only when every model in a seat's row is spent.
 The seat's first model then goes to its Copilot match: Copilot Sonnet for a Claude model, Copilot Terra for a Codex model.
 If the final round's models are spent, skip it.
 PR toolkit reviewers are Claude Code plugin agents, and OpenCode cannot run them: skip them and tell the user.
-Copilot spent, or no `delegate_task`: stop and ask the user.
+Copilot spent, or no `delegate_task` or `opencode` provider: stop and ask the user.
 
 Copilot models: `delegate_task` on provider `opencode` with the ID, never `Agent`. Set effort with the `variant` option.
 
