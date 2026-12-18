@@ -1,6 +1,6 @@
 ---
 name: model-routing
-description: Pick the model for each subagent or delegate, and balance usage across the Claude and Codex plans. Use before you spawn an implementer or reviewer.
+description: Pick the model for each subagent or delegate, and balance usage across the Claude, Codex and Copilot plans. Use before you spawn an implementer or reviewer.
 ---
 
 # Model routing
@@ -11,6 +11,8 @@ description: Pick the model for each subagent or delegate, and balance usage acr
 | Fable | `claude-fable-5-2` | Claude, plus its own Fable limit |
 | Sol | `gpt-6.2-sol` | Codex |
 | Astra | `gpt-6.3-astra` | Codex |
+| Sonnet | `github-copilot/claude-sonnet-5.5` | Copilot, last resort |
+| Terra | `github-copilot/gpt-6.1-terra` | Copilot, last resort |
 
 !`~/.claude/skills/openusage/scripts/usage.sh || true`
 
@@ -35,6 +37,17 @@ Sol at xhigh overthinks and adds noise.
 - Stale or missing usage: no swaps.
 - The prompt wins: a model, effort or cap it names holds for the session.
 - Report each swap and the usage line behind it.
+
+## Copilot: last resort
+
+Copilot bills tokens against a monthly quota, so it holds no seat of its own.
+
+Use it only when a seat's model and its fallback are both spent:
+Sonnet then replaces a Claude model (Opus or Fable), and Terra replaces a Codex model.
+PR toolkit reviewers live in Claude Code, so Sonnet cannot take them: skip them and tell the user.
+Copilot spent too: stop and ask the user.
+
+Copilot models: `delegate_task` on provider `opencode` with the ID; set effort through the `variant` option.
 
 ## Sol and Astra
 
