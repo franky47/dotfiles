@@ -11,8 +11,8 @@ description: Pick the model for each subagent or delegate, and balance usage acr
 | Fable | `claude-fable-5-2` | Claude, plus its own Fable limit |
 | Sol | `gpt-6.2-sol` | Codex |
 | Astra | `gpt-6.3-astra` | Codex |
-| Sonnet | `github-copilot/claude-sonnet-5.5` | Copilot, last resort |
-| Terra | `github-copilot/gpt-6.1-terra` | Copilot, last resort |
+| Copilot Sonnet | `github-copilot/claude-sonnet-5.5` | Copilot, last resort |
+| Copilot Terra | `github-copilot/gpt-6.1-terra` | Copilot, last resort |
 
 !`~/.claude/skills/openusage/scripts/usage.sh || true`
 
@@ -24,14 +24,14 @@ description: Pick the model for each subagent or delegate, and balance usage acr
 | PR toolkit reviewers | Opus | none |
 | Final round, once, on complex or risky work | Fable + Astra | Opus takes the implementer's seat |
 
-Claude models: a **foreground** `Agent` with the lowercase name as `model` and `run_in_background: false`.
+Opus and Fable: a **foreground** `Agent` with the lowercase name as `model` and `run_in_background: false`.
 Codex models: `delegate_task` on provider `codex` with the ID; without it, take the Claude fallback.
 In T3, **background** work also goes through `delegate_task`.
 Sol at xhigh overthinks and adds noise.
 
 ## Usage
 
-- **Reviewers follow headroom**: when a plan is over its pace line, swap to the plan under it. Re-read usage before each round.
+- **Reviewers follow headroom**: when Claude or Codex is over its pace line, swap to the other one if it is under its line. Re-read usage before each round.
 - **Implementers stick**: past the pace line is fine; fall back only when the plan is spent or at the user's cap.
 - **Spare quota** near a reset is an opportunity for deeper work and thinking: more Fable and Astra, more effort, a final round on more changes.
 - Stale or missing usage: no swaps.
@@ -40,14 +40,16 @@ Sol at xhigh overthinks and adds noise.
 
 ## Copilot: last resort
 
-Copilot bills tokens against a monthly quota, so it holds no seat of its own.
+Copilot has a monthly quota of AI credits (the `copilot/` usage line).
+Pace lines and spare quota never move work to Copilot.
 
-Use it only when a seat's model and its fallback are both spent:
-Sonnet then replaces a Claude model (Opus or Fable), and Terra replaces a Codex model.
-PR toolkit reviewers live in Claude Code, so Sonnet cannot take them: skip them and tell the user.
-Copilot spent too: stop and ask the user.
+Use it only when every model in a seat's row is spent.
+The seat's first model then goes to its Copilot match: Copilot Sonnet for a Claude model, Copilot Terra for a Codex model.
+If the final round's models are spent, skip it.
+PR toolkit reviewers are Claude Code plugin agents, and OpenCode cannot run them: skip them and tell the user.
+Copilot spent, or no `delegate_task`: stop and ask the user.
 
-Copilot models: `delegate_task` on provider `opencode` with the ID; set effort through the `variant` option.
+Copilot models: `delegate_task` on provider `opencode` with the ID, never `Agent`. Set effort with the `variant` option.
 
 ## Sol and Astra
 
