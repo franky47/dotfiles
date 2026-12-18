@@ -16,3 +16,6 @@
 [alias]
 	dlog = "!f() { git log -p \"$@\" | hunk pager; }; f"
 	dshow = "!hunk show"
+[credential "https://source.tanstack.com"]
+	helper =
+	helper = !\"$HOME/.source/bin/src\" auth git-credential

@@ -241,6 +241,8 @@ for f in ${DOTFILES}/local/${MACHINE_NAME}/zsh/*.zsh(N); do source "$f"; done
 - **`.zprofile`** is sourced by login shells, including non-interactive `zsh -lc` agent commands. It adds Docker Desktop's CLI directory, initializes Homebrew when available, and selects Node with fnm when installed.
 - **`.zshrc`** is sourced only by interactive shells. Use `zsh/` for everything else.
 
+If you install TanStack Source in `~/.source/bin`, interactive Zsh adds `src` to your PATH. Git uses that launcher for HTTPS credentials on `source.tanstack.com` only. The launcher needs Node on Git’s PATH.
+
 Both `.zprofile` and `zsh/41-javascript.zsh` enable fnm's `--use-on-cd` with recursive version-file lookup. Shells select Node from the nearest `.node-version` or `.nvmrc` in the current directory or its parents, and update it when you change directories.
 
 If `~/.zprofile` already exists as a regular file, review it for secrets before installing. The installer's Stow adoption can copy its contents into the repo. Keep credentials in the gitignored `secrets.*` files described below.
