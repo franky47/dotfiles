@@ -92,6 +92,12 @@ check_prereqs() {
     warn=1
   fi
 
+  if ! command -v uv &>/dev/null; then
+    echo "${YELLOW}WARN:${RESET} uv not found — the PR policy hook will block every shell call in Claude Code and Codex."
+    echo "  brew install uv  # or: curl -LsSf https://astral.sh/uv/install.sh | sh"
+    warn=1
+  fi
+
   if ! command -v jq &>/dev/null; then
     echo "${YELLOW}WARN:${RESET} jq not found — Claude Code hooks will fail, and most guard hooks will allow every call."
     echo "  brew install jq  # or: sudo apt install jq"
@@ -145,7 +151,7 @@ ensure_sfw() {
 ensure_sfw
 
 # Ensure target dirs exist so stow unfolds (per-file symlinks) instead of folding (one dir symlink)
-mkdir -p ~/.claude/{skills,agents,hooks} ~/.agents/skills ~/Library/Application\ Support/lazygit ~/.pi/agent/extensions ~/.plannotator
+mkdir -p ~/.claude/{skills,agents,hooks} ~/.codex ~/.agents/skills ~/Library/Application\ Support/lazygit ~/.pi/agent/extensions ~/.plannotator
 
 # Stow: first run uses --adopt to pull existing files into the repo, then --restow for re-runs.
 # --adopt moves conflicting files into the package dir so stow can create symlinks.
