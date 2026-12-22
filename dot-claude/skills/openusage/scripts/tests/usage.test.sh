@@ -127,8 +127,8 @@ OPENUSAGE_NOW=1795800000 assert_exit 1 'copilot/premiumCredits: 62% used, pace 8
 copilot/overage: 2 usd used [stale]' gate copilot
 
 export TZ=Europe/Paris
-PACE_WEEKLY='claude/weekly: 60% used, pace 81% (21 pts under), use reset by Sat 08:29, resets in 3d 10h at 2026-11-24T04:00:00Z'
-PACE_FABLE='claude/fable: 40% used, pace 30% (10 pts over), resets in 3d 10h at 2026-11-24T04:00:00Z'
+PACE_WEEKLY='claude/weekly: 60% used, pace 81% (21 pts under), use reset by Sat 08:29, heading for 72% by Sat 08:29 (28 pts unused at the last 24h rate), resets in 3d 10h at 2026-11-24T04:00:00Z'
+PACE_FABLE='claude/fable: 40% used, pace 30% (10 pts over), heading for 100% by Sun 11:00 at the last 24h rate, resets in 3d 10h at 2026-11-24T04:00:00Z'
 PACE_MISSED='codex/weekly: 96% used, pace 100% (4 pts under), use reset now, resets in 3d 0h at 2026-11-23T18:00:00Z'
 PACE_SPENT='codex/spark: 100% used, spent, use reset by Fri 22:00, resets in 3d 0h at 2026-11-23T18:00:00Z'
 OPENUSAGE_URL="file://$TEST_DIR/fixtures/pace" assert_output "$PACE_WEEKLY"$'\n'"$PACE_FABLE" claude

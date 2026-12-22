@@ -24,7 +24,7 @@ No usage lines above, or a new round: run `~/.claude/skills/openusage/scripts/us
 | Implementer for performance, maths, design | Astra | Fable, then Opus |
 | Loop reviewer, every change until clean | Sol | Opus |
 | PR toolkit reviewers | Opus | none |
-| Final round, once, on complex or risky work | Fable + Astra | Opus takes the implementer's seat |
+| Final round, once: whenever a usage line shows 5 or more unused points, and on complex or risky work | Fable + Astra | Opus takes the implementer's seat |
 
 In Claude Code, Opus and Fable: a **foreground** `Agent` with the lowercase name as `model` and `run_in_background: false`.
 From Codex, Opus and Fable: `delegate_task` on provider `claudeAgent` with the ID.
@@ -36,7 +36,7 @@ Sol at xhigh overthinks and adds noise.
 
 - **Reviewers follow headroom**: when Claude or Codex is over its pace line, swap to the other one if it is under its line.
 - **Implementers stick**: past the pace line is fine; fall back only when the plan is spent or at the user's cap.
-- **Spare quota** near a reset is an opportunity for deeper work and thinking: more Fable and Astra, more effort, a final round on more changes.
+- **Use it up**: unused points are lost at the use-by time. Read each line on its own: if it shows 5 or more unused points, spend them on that plan: more effort, more Fable (Claude) or Astra (Codex).
 - **Fable spends both Claude lines**: each point of its own Fable limit also takes 0.5 points of the Claude weekly limit. When the Claude weekly limit is spent, Fable is spent too, so Fable never stands in for a spent Opus.
 - Stale or missing usage: no swaps.
 - The prompt wins: a model, effort or cap it names holds for the session.
@@ -45,7 +45,7 @@ Sol at xhigh overthinks and adds noise.
 ## Copilot: last resort
 
 Copilot has a monthly quota of AI credits (the `copilot/premiumCredits` usage line).
-Pace lines and spare quota never move work to Copilot.
+Pace lines and unused points never move work to Copilot.
 
 Use it only when every model in a seat's row is spent.
 The seat's first model then goes to its Copilot match: Copilot Sonnet for a Claude model, Copilot Terra for a Codex model.
@@ -58,4 +58,4 @@ Copilot models: `delegate_task` on provider `opencode` with the ID, never `Agent
 ## Sol and Astra
 
 They scope-creep: brief a Codex implementer to change only what the task needs.
-Sol finds fault with anything it is asked to review. You, the orchestrator, are the **filter**: cut its noise and act only on defects a real user would hit.
+Sol and Astra find fault with anything they are asked to review. Astra digs deeper and finds more real defects, but both add noise. You, the orchestrator, are the **filter**: cut the noise and act only on defects a real user would hit.
