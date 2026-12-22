@@ -112,6 +112,7 @@ dot-claude/                     # Stow-managed → ~/.claude/
 
 dot-codex/                      # Stow-managed → ~/.codex/ (per-file links)
   hooks.json                    # Runs ~/.claude/hooks/pr-policy.py
+  AGENTS.md                     # Points Codex at the model-routing skill
 
 local/<machine>/zsh/            # Machine-specific shell overrides
 local/<machine>/zshenv/         # Machine-specific env overrides

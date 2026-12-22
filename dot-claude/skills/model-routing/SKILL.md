@@ -24,8 +24,8 @@ description: Pick the model for each subagent or delegate, and balance usage acr
 | PR toolkit reviewers | Opus | none |
 | Final round, once, on complex or risky work | Fable + Astra | Opus takes the implementer's seat |
 
-Opus and Fable: a **foreground** `Agent` with the lowercase name as `model` and `run_in_background: false`.
-Codex models: `delegate_task` on provider `codex` with the ID; without it, take the Claude fallback.
+In Claude Code, Opus and Fable: a **foreground** `Agent` with the lowercase name as `model` and `run_in_background: false`.
+Codex models: `delegate_task` on provider `codex` with the ID, or a native subagent from Codex; from Claude Code without `delegate_task`, take the Claude fallback.
 In T3, **background** work also goes through `delegate_task`.
 Sol at xhigh overthinks and adds noise.
 
@@ -34,6 +34,7 @@ Sol at xhigh overthinks and adds noise.
 - **Reviewers follow headroom**: when Claude or Codex is over its pace line, swap to the other one if it is under its line. Re-read usage before each round.
 - **Implementers stick**: past the pace line is fine; fall back only when the plan is spent or at the user's cap.
 - **Spare quota** near a reset is an opportunity for deeper work and thinking: more Fable and Astra, more effort, a final round on more changes.
+- **Fable spends both Claude lines**: each point of its own Fable limit also takes 0.5 points of the Claude weekly limit. When the Claude weekly limit is spent, Fable is spent too, so Fable never stands in for a spent Opus.
 - Stale or missing usage: no swaps.
 - The prompt wins: a model, effort or cap it names holds for the session.
 - Report each swap and the usage line behind it.

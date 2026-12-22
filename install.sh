@@ -153,6 +153,9 @@ ensure_sfw
 # Ensure target dirs exist so stow unfolds (per-file symlinks) instead of folding (one dir symlink)
 mkdir -p ~/.claude/{skills,agents,hooks} ~/.codex ~/.agents/skills ~/Library/Application\ Support/lazygit ~/.pi/agent/extensions ~/.plannotator
 
+# Codex creates an empty AGENTS.md; --adopt would copy it over the repo's.
+[[ -f ~/.codex/AGENTS.md && ! -L ~/.codex/AGENTS.md && ! -s ~/.codex/AGENTS.md ]] && rm ~/.codex/AGENTS.md
+
 # Stow: first run uses --adopt to pull existing files into the repo, then --restow for re-runs.
 # --adopt moves conflicting files into the package dir so stow can create symlinks.
 # After first install, review `git diff` to decide what to keep, move to local/, or revert.
