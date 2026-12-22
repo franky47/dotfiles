@@ -20,7 +20,7 @@ Original sources attributed, but skills have been adapted for my usage.
 | [`research`](dot-claude/skills/research/SKILL.md)                                   | Research a question from primary sources and save cited findings in the repo                                    | Matt Pocock                                  |
 | [`taildrop`](dot-claude/skills/taildrop/SKILL.md)                                   | Send files to Tailscale devices via Taildrop                                                                    | ✏️                                           |
 | [`openusage`](dot-claude/skills/openusage/SKILL.md)                                 | Read AI plan limits and pacing, run tasks until the pace line or reset                                          | ✏️                                           |
-| [`model-routing`](dot-claude/skills/model-routing/SKILL.md)                         | Pick models for subagents by role, and balance usage across Claude and Codex                                    | ✏️                                           |
+| [`model-routing`](dot-claude/skills/model-routing/SKILL.md)                         | Pick models for subagents by role, and balance usage across Claude, Codex and Copilot                           | ✏️                                           |
 | [`plannotator-review`](dot-claude/skills/plannotator-review/SKILL.md)               | Review a worktree or pull request in Plannotator                                                                | backnotprop/plannotator v0.27.3              |
 | [`plannotator-annotate`](dot-claude/skills/plannotator-annotate/SKILL.md)           | Annotate a file, web page, or folder in Plannotator                                                             | backnotprop/plannotator v0.27.3              |
 | [`plannotator-last`](dot-claude/skills/plannotator-last/SKILL.md)                   | Annotate the last assistant response in Plannotator                                                             | backnotprop/plannotator v0.27.3              |
@@ -112,6 +112,7 @@ dot-claude/                     # Stow-managed → ~/.claude/
 
 dot-codex/                      # Stow-managed → ~/.codex/ (per-file links)
   hooks.json                    # Runs ~/.claude/hooks/pr-policy.py
+  AGENTS.md                     # Points Codex at the model-routing skill
 
 local/<machine>/zsh/            # Machine-specific shell overrides
 local/<machine>/zshenv/         # Machine-specific env overrides

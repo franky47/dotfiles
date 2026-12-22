@@ -35,6 +35,8 @@ RUN mkdir -p /home/testuser/dotfiles/.pi/tasks /home/testuser/dotfiles/.pi-subag
 # Pre-create ~/.config/opencode to simulate opencode having been installed first
 # (matches real-world layout: opencode owns the dir, stow contributes per-file symlinks).
 RUN mkdir -p ~/.config/opencode
+# Codex creates an empty ~/.codex/AGENTS.md; install must replace it, not adopt it
+RUN mkdir -p ~/.codex && touch ~/.codex/AGENTS.md
 
 # Run install
 RUN bash -o pipefail -c '/home/testuser/dotfiles/install.sh 2>&1 | tee /tmp/install.out'
@@ -67,6 +69,10 @@ RUN echo "=== PR policy ===" \
     && test -d ~/.codex && ! test -L ~/.codex && echo "OK: ~/.codex is a real dir (unfolded)" \
     && test -L ~/.codex/hooks.json && echo "OK: Codex hooks.json symlinked" \
     && grep -q "WARN.*uv not found" /tmp/install.out && echo "OK: uv prereq warn when missing"
+
+# Assertions: Codex instructions point at model-routing
+RUN echo "=== Codex AGENTS.md ===" \
+    && test -L ~/.codex/AGENTS.md && grep -q "model-routing" ~/.codex/AGENTS.md && echo "OK: Codex AGENTS.md symlinked"
 
 # Assertions: shared skills in both locations
 RUN echo "=== Shared skills ===" \
