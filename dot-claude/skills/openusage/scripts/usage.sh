@@ -75,6 +75,11 @@ limits() {
       | if $m >= 1440 then "\($m / 1440 | floor)d \($m % 1440 / 60 | floor)h"
         elif $m >= 60 then "\($m / 60 | floor)h \($m % 60)m"
         else "\($m)m" end;
+    def planned_reset:
+      if .pace.targetAt == null then ""
+      else (.pace.targetAt | ts) as $target
+        | if $target > $now then ", use reset by \($target | strflocaltime("%a %H:%M"))" else ", use reset now" end
+      end;
     def matches($id): $provider == "" or ($id | ascii_downcase | . == $provider or (($target | contains("/") | not) and sub("@.*"; "") == $provider));
     def in_scope($key):
       ($key | ascii_downcase) as $k
@@ -84,11 +89,11 @@ limits() {
       | (if $r.unit == "percent" then 1 elif $r.unit | test("^[a-z]{3}$") then 0.01 else 0.1 end) as $step
       | ($r.windowSeconds // 0) as $window
       | "\($used | round)% used" as $head
-      | (if $left == null then "" else ", resets in \($left | duration) at \($r.resetsAt | iso)" end) as $resets
+      | ($r | planned_reset) + (if $left == null then "" else ", resets in \($left | duration) at \($r.resetsAt | iso)" end) as $resets
       | if $left != null and $left <= 0 then {line: "\($head), reset due", blocked: true}
         elif (($r.limit - $r.used) / $step | round) <= 0 then {line: "\($head), spent\($resets)", blocked: true}
         elif $left == null or $window == 0 then {line: "\($head)\($resets)", gap: (100 - $used), pace: 100, fresh: ($used < 5 and ($left != null or $window > 0))}
-        else ([$window - $left, 0] | max / $window * 100) as $pace
+        else ($r.pace.value // ([$window - $left, 0] | max / $window * 100)) as $pace
           | (($pace - $used) * 1e6 | round / 1e6) as $gap
           | ($gap | fabs | round | if . == 0 then "<1" else . end) as $pts
           | { line: "\($head), pace \($pace | round)% (\(if $gap > 0 then "\($pts) pts under" elif $gap < 0 then "\($pts) pts over" else "on pace" end))\($resets)",

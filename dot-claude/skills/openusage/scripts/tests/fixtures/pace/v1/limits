@@ -1,0 +1,43 @@
+{
+  "schema": "openusage.limits.v1",
+  "generatedAt": "2026-11-20T18:00:00.000Z",
+  "providers": {
+    "claude": {
+      "fetchedAt": "2026-11-20T17:58:00.000Z",
+      "stale": false,
+      "resources": {
+        "weekly": {
+          "kind": "consumption", "unit": "percent", "used": 60, "limit": 100,
+          "resetsAt": "2026-11-24T04:00:00.000Z", "windowSeconds": 604800,
+          "pace": { "value": 80.5, "plain": 51.2, "targetAt": "2026-11-21T07:29:00.000Z", "resetId": "g#1" }
+        },
+        "fable": {
+          "kind": "consumption", "unit": "percent", "used": 40, "limit": 100,
+          "resetsAt": "2026-11-24T04:00:00.000Z", "windowSeconds": 604800,
+          "pace": { "value": 30, "plain": 51.2, "targetAt": null, "resetId": null }
+        }
+      }
+    },
+    "codex": {
+      "fetchedAt": "2026-11-20T17:58:00.000Z",
+      "stale": false,
+      "resources": {
+        "weekly": {
+          "kind": "consumption", "unit": "percent", "used": 96, "limit": 100,
+          "resetsAt": "2026-11-23T18:00:00.000Z", "windowSeconds": 604800,
+          "pace": { "value": 100, "plain": 57.1, "targetAt": "2026-11-20T17:30:00.000Z", "resetId": "credit" }
+        },
+        "spark": {
+          "kind": "consumption", "unit": "percent", "used": 100, "limit": 100,
+          "resetsAt": "2026-11-23T18:00:00.000Z", "windowSeconds": 604800,
+          "pace": { "value": 98, "plain": 57.1, "targetAt": "2026-11-20T21:00:00.000Z", "resetId": "credit" }
+        },
+        "sparkWeekly": {
+          "kind": "consumption", "unit": "percent", "used": 0, "limit": 100,
+          "resetsAt": "2026-11-27T18:00:00.000Z", "windowSeconds": 604800,
+          "pace": { "value": 0, "plain": 0, "targetAt": null, "resetId": null }
+        }
+      }
+    }
+  }
+}

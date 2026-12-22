@@ -17,7 +17,8 @@ description: Read AI subscription limits and pacing (Claude, Codex, Copilot and 
 claude/fable: 38% used, pace 53% (15 pts under), resets in 3d 6h at 2026-11-24T04:00:00Z
 ```
 
-The pace line is the share of the window that has passed.
+The pace line comes from OpenUsage, and plans for banked resets ("use reset by Fri 08:29" is the planned time).
+Without one, it is the share of the window that has passed.
 Under the line means spare quota to spend before the reset.
 A limit with no window or reset time uses its cap as the line.
 
