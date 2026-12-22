@@ -32,12 +32,14 @@
         "spark": {
           "kind": "consumption", "unit": "percent", "used": 100, "limit": 100,
           "resetsAt": "2026-11-23T18:00:00.000Z", "windowSeconds": 604800,
-          "pace": { "value": 98, "plain": 57.1, "targetAt": "2026-11-20T21:00:00.000Z", "resetId": "credit" }
+          "pace": { "value": 98, "plain": 57.1, "targetAt": "2026-11-20T21:00:00.000Z", "resetId": "credit",
+                    "projected": { "value": 100, "at": "2026-11-20T17:00:00.000Z", "ratePerDay": 40 } }
         },
         "sparkWeekly": {
           "kind": "consumption", "unit": "percent", "used": 0, "limit": 100,
           "resetsAt": "2026-11-27T18:00:00.000Z", "windowSeconds": 604800,
-          "pace": { "value": 0, "plain": 0, "targetAt": null, "resetId": null }
+          "pace": { "value": 0, "plain": 0, "targetAt": null, "resetId": null,
+                    "projected": { "value": 30, "at": "2026-11-27T18:00:00.000Z", "ratePerDay": 4.3 } }
         }
       }
     }

@@ -139,7 +139,7 @@ OPENUSAGE_URL="file://$TEST_DIR/fixtures/pace" assert_exit 1 "$PACE_FABLE" gate 
 OPENUSAGE_URL="file://$TEST_DIR/fixtures/pace" assert_exit 0 "$PACE_MISSED" check codex/weekly
 OPENUSAGE_URL="file://$TEST_DIR/fixtures/pace" assert_exit 1 "$PACE_MISSED" gate codex/weekly
 OPENUSAGE_URL="file://$TEST_DIR/fixtures/pace" assert_exit 1 "$PACE_SPENT" check codex/spark
-OPENUSAGE_URL="file://$TEST_DIR/fixtures/pace" assert_exit 0 'codex/sparkWeekly: 0% used, pace 0% (on pace), resets in 7d 0h at 2026-11-27T18:00:00Z' gate codex/sparkWeekly
+OPENUSAGE_URL="file://$TEST_DIR/fixtures/pace" assert_exit 0 'codex/sparkWeekly: 0% used, pace 0% (on pace), heading for 30% by Fri 27 Nov 19:00 (70 pts unused at the last 24h rate), resets in 7d 0h at 2026-11-27T18:00:00Z' gate codex/sparkWeekly
 
 assert_fails 'unknown provider or model: nope' nope
 assert_fails 'claude, codex, codex@ab12cd34, copilot, cursor, zai' nope

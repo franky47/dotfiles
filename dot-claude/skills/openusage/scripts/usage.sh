@@ -75,15 +75,16 @@ limits() {
       | if $m >= 1440 then "\($m / 1440 | floor)d \($m % 1440 / 60 | floor)h"
         elif $m >= 60 then "\($m / 60 | floor)h \($m % 60)m"
         else "\($m)m" end;
+    def when: strflocaltime(if . - $now >= 6 * 86400 then "%a %d %b %H:%M" else "%a %H:%M" end);
     def planned_reset:
       if .pace.targetAt == null then ""
       else (.pace.targetAt | ts) as $target
-        | if $target > $now then ", use reset by \($target | strflocaltime("%a %H:%M"))" else ", use reset now" end
+        | if $target > $now then ", use reset by \($target | when)" else ", use reset now" end
       end;
     def projection:
       if .pace.projected == null then ""
       else (.pace.projected.value | round) as $value
-        | (.pace.projected.at | ts | strflocaltime("%a %H:%M")) as $at
+        | (.pace.projected.at | ts | when) as $at
         | if $value >= 100 then ", heading for 100% by \($at) at the last 24h rate"
           else ", heading for \($value)% by \($at) (\(100 - $value) pts unused at the last 24h rate)" end
       end;
