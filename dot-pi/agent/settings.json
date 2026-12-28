@@ -10,7 +10,7 @@
     "openai-codex/gpt-6.2-sol",
     "xai/grok-4.6",
     "llama-swap/ornith-1.5-35b-q4_k_m",
-    "llama-swap/qwen3.8-27b-q6_k_xl"
+    "llama-swap/qwen4-35b-a3b-q4_k_m"
   ],
   "defaultTools": ["+codemode"],
   "theme": "dark",
