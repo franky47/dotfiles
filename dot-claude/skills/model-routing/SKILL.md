@@ -7,11 +7,11 @@ description: Pick the model for each subagent or delegate, and balance usage acr
 
 | Name | ID | Plan |
 | --- | --- | --- |
-| Opus | `claude-opus-5-5` | Claude |
+| Opus | `claude-opus-5-6` | Claude |
 | Fable | `claude-fable-5-2` | Claude, plus its own Fable limit |
 | Sol | `gpt-6.2-sol` | Codex |
 | Astra | `gpt-6.3-astra` | Codex |
-| Copilot Sonnet | `github-copilot/claude-sonnet-5.5` | Copilot, last resort |
+| Copilot Sonnet | `github-copilot/claude-sonnet-5.6` | Copilot, last resort |
 | Copilot Terra | `github-copilot/gpt-6.1-terra` | Copilot, last resort |
 
 !`~/.claude/skills/openusage/scripts/usage.sh || true`
